@@ -1,0 +1,1 @@
+ for j in range(0, len(mapa[0]), tile_size):
