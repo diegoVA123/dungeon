@@ -1,6 +1,5 @@
 from os import name
 import random as rd
-import pygame
 class Dungeon():
   armas = ["Espada de hierro","Arco","libro de magia","Baculo","Ojo mistico","roca"]
   def __init__(self, name, description):
@@ -60,8 +59,6 @@ class Dungeon():
       if objeto in objetoss:
         posicion_of = i
     return posicion_of
-  def regresar_mapa(self):
-    return self.tamaño
 
 
   #
@@ -84,6 +81,13 @@ class Enemigos(Dungeon):
                     "Fantasma": 5,
                     "Lich": 25,
                     "Cerdo": 1}
+
+  monstruos_vida = {"Dragon": 40,
+                    "Ogro": 20,
+                    "Duende": 10,
+                    "Fantasma": 15,
+                    "Lich": 20,
+                    "Cerdo": 5}
   def enemigo(self):
     random1 = rd.randint(0,5)
     random2 = rd.randint(0,11)
@@ -92,6 +96,17 @@ class Enemigos(Dungeon):
     self.tamaño[random2].append(monstruo)#probablemente lo modifique a solo este el nombre y ya con el diccionario checo el daño pero por ahora esta bien.
     self.tamaño[random2].append(self.monstruos_daño[monstruo])
     return monstruo, posicion
+
+  def daño(self, monstruo):
+    if monstruo in self.monstruos_daño:
+      self.daño = self.monstruos_daño[monstruo]
+      return self.daño
+    else:
+        return 0
+  def vida(self,monstruo):
+    if monstruo in self.monstruos_vida:
+      self.vida = self.monstruos_vida[monstruo]
+      return self.vida
 
 
 class Personajes(Dungeon):
@@ -107,6 +122,10 @@ class Personajes(Dungeon):
     return nombre, vida
   def añadir_objeto(self,objeto):
     self.objetos.append(objeto)
+  def daño_vida(self,daño,vida):
+    self.daño = daño
+    self.vida = vida
+    return self.daño, self.vida
 
   def loot(self,item):
     self.item = item
@@ -122,24 +141,43 @@ class Juego(Dungeon):
       self.description = description
       self.enemig_obe = enemigo_obe
       self.personaje_obe = personaje_obe
+
   def enemigo(self,enemigo,enemigo2):
     self.enemigo_obj = Enemigos(enemigo, enemigo2)  # guardas la instancia
     enemigo, posicion = self.enemigo_obj.enemigo()#crea la instancia esta funcion y la pone como enemigo_obj.enemigo
     self.enemig_obe = enemigo
-    return enemigo, posicion
+    daño = self.enemigo_obj.daño(enemigo)
+    self.daño = daño
+    vida = self.enemigo_obj.vida(enemigo)
+    self.vida = vida
+    return enemigo, posicion, daño,vida
+
   def personaje(self,name,vida):
     self.personaje_obj = Personajes(name,vida)#meter arma
     nombre = self.personaje_obj.mostrar_datos(name,vida,None)
     self.personaje_obe = nombre
-    return nombre
+    daño, vida = self.personaje_obj.daño_vida(10,20)
+    self.daño = daño
+    self.vida = vida
+    return nombre,daño,vida
+
   def movimiento(self,movimiento,objeto):
     super().movimientos(objeto, movimiento)
-
-
   def checkstatus(self):
     print(self.enemig_obe)
     print(self.personaje_obe)
+    super().checkstatusof(self.enemig_obe, self.personaje_obe)
+    if super().checkstatusof(self.enemig_obe, self.personaje_obe) == True:
+      print("Te encontraste con un enemigo")
+      movimiento = input("que quieres hacer ????")
+      if movimiento == "atacar":
+        print("has atacado al enemigo")
+        print(self.enemigo_obj.vida)
+        self.enemigo_obj.vida -= 10
+        print(self.enemigo_obj.vida)
+
     return super().checkstatusof(self.enemig_obe, self.personaje_obe)
+
 
 
 
@@ -159,147 +197,18 @@ class Juego(Dungeon):
     # FIX: This method should operate on Juego's own map (self.tamaño), not personaje_obj's map.
     return super().posicion2(objeto)
 
-# pygame.init()
-# screen = pygame.display.set_mode((1280, 720))
-# clock = pygame.time.Clock()
-# tile_size = 40
-# img1 = pygame.image.load("tile1 (1).png")
-# img2 = pygame.image.load("tile2 (1).png")
-# img3 = pygame.image.load("skull (1).png")
-# img4 = pygame.image.load("treasure (1).png")
-# fondo = pygame.Surface((1280, 720))
-# tile_green = pygame.transform.scale(img1, (tile_size, tile_size))
-# tile_grey = pygame.transform.scale(img2, (tile_size, tile_size))
-# skull = pygame.transform.scale(img3, (tile_size, tile_size))
-# treasure = pygame.transform.scale(img4, (tile_size, tile_size))
-# running = True
-# screen.blit(tile_green, (0, 0))
-
-# while running:
-#     # poll for events
-#     # pygame.QUIT event means the user clicked X to close your window
-#     for event in pygame.event.get():
-#         if event.type == pygame.QUIT:
-#             running = False
-
-#     # fill the screen with a color to wipe away anything from last frame
-#     #screen.fill("purple")
-
-#     # RENDER YOUR GAME HERE
-#     for i in range(0, 1280, tile_size):
-#         for j in range(0, 720, tile_size):
-#             if (i + j) // tile_size % 2 == 0:
-#                 screen.blit(tile_green, (i, j))
-#             else:
-#                 screen.blit(tile_grey, (i, j))
-#     img1.fill((255, 255, 255)) # Fondo blanco
-#     # flip() the display to put your work on screen
-#     pygame.display.flip()
-
-#     clock.tick(60)  # limits FPS to 60
-
-# pygame.quit()
-
 print("Dungeon hunter 1")
 juego = Juego("juego1","juego de prueba")
-enemigo, posicion = juego.enemigo("quest1","mata a los monstruos")
+enemigo, posicion, daño,vida = juego.enemigo("quest1","mata a los monstruos")
+print(enemigo)
+print(posicion)
+print(daño)
+print(vida)
 juego.añadir(enemigo,posicion)
-nombre = juego.personaje("Yo", 100)
+nombre,daño,vida = juego.personaje("Yo", 100)
 juego.añadir(nombre,0)
 juego.mostrar_mapa()
-mapa = juego.regresar_mapa()
-print("--------------------")
-print(mapa)
-print("--------------------")
-pygame.init()
-screen = pygame.display.set_mode((1280, 720))
-clock = pygame.time.Clock()
-tile_size = 40
-img1 = pygame.image.load("tile1 (1).png")
-img2 = pygame.image.load("tile2 (1).png")
-img3 = pygame.image.load("skull (1).png")
-img4 = pygame.image.load("treasure (1).png")
-fondo = pygame.Surface((1280, 720))
-tile_green = pygame.transform.scale(img1, (tile_size, tile_size))
-tile_grey = pygame.transform.scale(img2, (tile_size, tile_size))
-skull = pygame.transform.scale(img3, (tile_size, tile_size))
-treasure = pygame.transform.scale(img4, (tile_size, tile_size))
-running = True
-screen.blit(tile_green, (0, 0))
 
-def main():
-    movimiento = input("que quieres hacer?")
-    if(movimiento == "arriba"):
-      ps = juego.posicion2(nombre)
-      print(f"posicion: {ps}")
-      nueva_mov= ps -3
-      juego.remover_character(nombre,ps)
-      juego.añadir(nombre,nueva_mov)
-      juego.movimiento(nueva_mov,nombre)
-      juego.checkstatus()
-    elif(movimiento == "abajo"):
-      ps = juego.posicion2(nombre)
-      print(f"posicion: {ps}")
-      nueva_mov= ps + 3
-      juego.remover_character(nombre,ps)
-      juego.añadir(nombre,nueva_mov)
-      juego.movimiento(nueva_mov,nombre)
-      juego.checkstatus()
-      #juego.mostrar_mapa()
-    elif(movimiento == "derecha"):
-      ps = juego.posicion2(nombre)
-      print(f"posicion: {ps}")
-      nueva_mov= ps + 1
-      juego.remover_character(nombre,ps)
-      juego.añadir(nombre,nueva_mov)
-      juego.movimiento(nueva_mov,nombre)
-      juego.checkstatus()
-    elif(movimiento == "izquierda"):
-      ps = juego.posicion2(nombre)
-      print(f"posicion: {ps}")
-      nueva_mov= ps - 1
-      juego.remover_character(nombre,ps)
-      juego.añadir(nombre,nueva_mov)
-      juego.movimiento(nueva_mov,nombre)
-      juego.checkstatus()
-    juego.mostrar_mapa()
-
-def trazadomapa():
-    # Obtenemos el ancho de la imagen para saber cuánto movernos
-    ancho_tile = tile_grey.get_width()
-    alto_tile = tile_grey.get_height()
-    columnas = 3
-    main() 
-
-    for i in range(len(mapa)): 
-        # Multiplicamos i por el ancho para que no se encimen
-        fila_x = i % columnas
-        fila_y = i // columnas
-        coord_x = fila_x * ancho_tile
-        coord_y = fila_y * alto_tile
-        if mapa[i] != []:
-          screen.blit(skull, (coord_x, coord_y))
-        else: 
-          screen.blit(tile_grey, (coord_x, coord_y))
-while running:
-    # poll for events
-    # pygame.QUIT event means the user clicked X to close your window
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
-
-    # fill the screen with a color to wipe away anything from last frame
-    #screen.fill("purple")
-
-    # RENDER YOUR GAME HERE
-    trazadomapa()
-
-    # flip() the display to put your work on screen
-    pygame.display.flip()
-
-    clock.tick(60)  # limits FPS to 60
-
-pygame.quit()
 #juego.enemigo_obj.mostrar_mapa()  #  ahora sí estás accediendo al objeto creado
 #juego.personaje("quest1","mata a los monstruos")
 #juego.personaje_obj.mostrar_datos("finn",100)
@@ -316,42 +225,40 @@ pygame.quit()
 # print(quest.tamaño)
 print("estas dentro")
 while True:
-  def main():
-    movimiento = input("que quieres hacer?")
-    if(movimiento == "arriba"):
-      ps = juego.posicion2(nombre)
-      print(f"posicion: {ps}")
-      nueva_mov= ps -3
-      juego.remover_character(nombre,ps)
-      juego.añadir(nombre,nueva_mov)
-      juego.movimiento(nueva_mov,nombre)
-      juego.checkstatus()
-    elif(movimiento == "abajo"):
-      ps = juego.posicion2(nombre)
-      print(f"posicion: {ps}")
-      nueva_mov= ps + 3
-      juego.remover_character(nombre,ps)
-      juego.añadir(nombre,nueva_mov)
-      juego.movimiento(nueva_mov,nombre)
-      juego.checkstatus()
-      #juego.mostrar_mapa()
-    elif(movimiento == "derecha"):
-      ps = juego.posicion2(nombre)
-      print(f"posicion: {ps}")
-      nueva_mov= ps + 1
-      juego.remover_character(nombre,ps)
-      juego.añadir(nombre,nueva_mov)
-      juego.movimiento(nueva_mov,nombre)
-      juego.checkstatus()
-    elif(movimiento == "izquierda"):
-      ps = juego.posicion2(nombre)
-      print(f"posicion: {ps}")
-      nueva_mov= ps - 1
-      juego.remover_character(nombre,ps)
-      juego.añadir(nombre,nueva_mov)
-      juego.movimiento(nueva_mov,nombre)
-      juego.checkstatus()
-    juego.mostrar_mapa()
-    #mañana arrglar movimiento de personaje
-    # Example file showing a basic pygame "game loop"
-  # pygame setup
+  movimiento = input("que quieres hacer?")
+  if(movimiento == "arriba"):
+    ps = juego.posicion2(nombre)
+    print(f"posicion: {ps}")
+    nueva_mov= ps -3
+    juego.remover_character(nombre,ps)
+    juego.añadir(nombre,nueva_mov)
+    juego.movimiento(nueva_mov,nombre)
+    juego.checkstatus()
+  elif(movimiento == "abajo"):
+    ps = juego.posicion2(nombre)
+    print(f"posicion: {ps}")
+    nueva_mov= ps + 3
+    juego.remover_character(nombre,ps)
+    juego.añadir(nombre,nueva_mov)
+    juego.movimiento(nueva_mov,nombre)
+    juego.checkstatus()
+    #juego.mostrar_mapa()
+  elif(movimiento == "derecha"):
+    ps = juego.posicion2(nombre)
+    print(f"posicion: {ps}")
+    nueva_mov= ps + 1
+    juego.remover_character(nombre,ps)
+    juego.añadir(nombre,nueva_mov)
+    juego.movimiento(nueva_mov,nombre)
+    juego.checkstatus()
+  elif(movimiento == "izquierda"):
+    ps = juego.posicion2(nombre)
+    print(f"posicion: {ps}")
+    nueva_mov= ps - 1
+    juego.remover_character(nombre,ps)
+    juego.añadir(nombre,nueva_mov)
+    juego.movimiento(nueva_mov,nombre)
+    juego.checkstatus()
+  juego.mostrar_mapa()
+  #mañana arrglar movimiento de personaje
+  #poner que cada instancia guarde la vida y ataque en la clase de juego para poder usar batalla y que el ataque dañe a las personas
